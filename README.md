@@ -1,36 +1,105 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+﻿# gbsw.gg — 학교 귀가·귀교 버스 탑승 관리
 
-## Getting Started
+종이 명단으로 확인하던 버스 탑승 현황을 웹에서 관리하는 서비스입니다. 학생은 탑승 상태를 입력하고, 도우미는 담당 호차의 명단을 확인하며, 관리자는 운행 회차와 호차를 관리합니다. 이 저장소는 Next.js로 구현한 프론트엔드입니다.
 
-First, run the development server:
+## 주요 기능
+
+- 학생: 탑승 확인, 사전 미탑승 신청·취소, 호차 변경 신청
+- 도우미: 담당 호차의 학생 명단과 인원 통계 조회, 명단 탭에서 5초마다 자동 갱신
+- 관리자: 전체 현황 확인, 운행 회차 관리, 도우미 배정, 호차 변경 신청 승인
+- 공통: 로그인, 역할별 화면 접근 제한, 비밀번호 변경
+
+## 사용 기술
+
+- Next.js 16.2, React 19.2, TypeScript 5
+- Tailwind CSS 4, Axios
+- React Context를 이용한 사용자 정보와 알림 관리
+- Docker를 이용한 배포 구성
+
+## 실행 환경
+
+- Node.js 22 권장(Docker 설정 기준), npm
+- 웹 브라우저
+- 별도로 실행 중인 백엔드 API와 해당 서버에 등록된 계정
+
+백엔드는 이 저장소에 포함되어 있지 않습니다. 로그인과 실제 데이터 조회에는 백엔드 연결이 필요합니다.
+
+## 설치 및 실행 방법
+
+1. 저장소를 내려받고 프로젝트 폴더에서 패키지를 설치합니다.
+
+   ```bash
+   npm ci
+   ```
+
+2. 프로젝트 루트에 `.env.local` 파일을 만들고 백엔드 주소를 입력합니다. 주소 끝에 `/api`는 붙이지 않습니다.
+
+   ```dotenv
+   NEXT_PUBLIC_GBSW_GG_BACKEND_URL=http://localhost:8080
+   ```
+
+   위 주소는 예시입니다. 실제 백엔드 주소로 변경해야 하며, 환경 변수 변경 후에는 개발 서버를 다시 실행합니다.
+
+3. 개발 서버를 실행하고 브라우저에서 `http://localhost:3000`에 접속합니다.
+
+   ```bash
+   npm run dev
+   ```
+
+프로덕션 빌드와 실행은 다음 명령을 사용합니다. 백엔드 주소는 빌드 전에 설정합니다.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run build
+npm run start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 사용 방법
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+등록된 계정으로 로그인하면 역할에 맞는 화면으로 이동합니다. 탑승 기능을 사용하려면 관리자가 운행 회차를 활성화해야 합니다.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| 역할 | 사용 방법 |
+|---|---|
+| 학생 | 배정 호차와 일정을 확인하고 탑승 확인 또는 사전 미탑승 신청을 합니다. 필요하면 호차 변경을 신청합니다. |
+| 도우미 | 담당 운행 방향과 현재 회차가 일치하면 학생 명단 탭에서 탑승 상태와 인원 통계를 확인합니다. |
+| 관리자 | 회차를 등록·활성화하고, 호차별 현황과 도우미 배정 및 호차 변경 신청을 관리합니다. |
 
-## Learn More
+## 구현 방식
 
-To learn more about Next.js, take a look at the following resources:
+- 도우미 페이지 초기 진입 시 명단을 조회하고, 명단 탭이 열려 있는 동안 `setInterval`로 5초마다 명단과 통계를 병렬 조회합니다. 탭을 벗어나면 `clearInterval`로 반복 조회를 중단합니다.
+- 사용자 정보를 React Context에서 관리하고, 역할을 확인해 화면 접근을 제한합니다. API 접근 권한은 백엔드에서도 검증해야 합니다.
+- Axios 인터셉터로 인증 토큰을 요청에 첨부합니다. 토큰 갱신 중 발생한 다른 401 요청은 대기시켰다가 갱신 성공 후 재시도합니다.
+- 프론트엔드의 `/api` 요청은 Next.js의 rewrites 설정을 통해 백엔드로 전달합니다.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 프로젝트 구조
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```text
+app/          역할별 페이지
+components/   공통 화면 요소
+hooks/        API 호출과 화면 로직
+context/      사용자 정보와 알림 상태
+lib/          API·인증 공통 처리
+public/       이미지 등 정적 파일
+styles/       전역 스타일
+```
 
-## Deploy on Vercel
+## 스크린샷
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+![학생 탑승 확인 화면](docs/images/student.jpg)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+![도우미 학생 명단](docs/images/leader.png)
+
+![관리자 현황](docs/images/admin.jpg)
+
+## 현재 상태와 개선할 점
+
+학생·도우미·관리자 주요 기능과 명단 자동 갱신을 구현했습니다. 학교 운행에 도입해 사용하며 받은 피드백으로 개선해 온 프로젝트입니다.
+
+추가로 개선할 부분은 다음과 같습니다.
+
+- 조회 실패 시 기존 명단을 유지하고 갱신 실패 안내 표시
+- 느린 응답으로 인한 중복 요청과 오래된 응답 반영 방지
+- 호차별로 다른 출발 시간을 등록하고 안내하는 기능
+
+## 라이선스
+
+별도의 라이선스는 지정하지 않았습니다.
